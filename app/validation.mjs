@@ -17,15 +17,16 @@ export function validate(body) {
   if (!/^[+\d\s().-]+$/.test(telephone) || digits.length<8 || digits.length>15) throw new InputError('Check telephone.');
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new InputError('Check email.');
   if (!categories.has(category)) throw new InputError('Invalid work category.');
-  if (body.acknowledgement !== 'yes') throw new InputError('Test acknowledgement required.');
+  if (body.acknowledgement !== 'yes') throw new InputError('Privacy acknowledgement required.');
   return {requestId:requestId.toLowerCase(),customer,telephone,email,location,category,description};
 }
 export function referenceYear(date=new Date()) {
   return Number(new Intl.DateTimeFormat('en-AU',{year:'numeric',timeZone:'Australia/Sydney'}).format(date));
 }
-export function reference(year,number) {
+export function reference(year,number,mode='staging') {
   if (!Number.isSafeInteger(year)||year<2000||year>9999||!Number.isSafeInteger(number)||number<1) throw Error('Invalid sequence');
-  return 'TEST-VES-'+year+'-'+String(number).padStart(6,'0');
+  if(!['production','staging'].includes(mode))throw Error('Invalid mode');
+  return (mode==='production'?'VES-':'TEST-VES-')+year+'-'+String(number).padStart(6,'0');
 }
 export function sha256(data) { return createHash('sha256').update(data).digest('hex'); }
 export function requestHash(details, originalHashes) {

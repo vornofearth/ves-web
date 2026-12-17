@@ -1,15 +1,15 @@
 {
   "name": "ves-web",
-  "version": "0.5.1",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22 <25"
   },
   "scripts": {
-    "start": "node server.mjs",
+    "start": "node production-server.mjs",
     "test": "node --test",
-    "check": "node --check server.mjs && node --check validation.mjs && node --check admin.mjs && node --check notification-render.mjs && node --check notification-worker.mjs && node --check notification-cron.mjs",
+    "check": "node --check server.mjs && node --check validation.mjs && node --check admin.mjs && node --check notification-render.mjs && node --check notification-worker.mjs && node --check notification-cron.mjs && node --check production-page.mjs && node --check production-config.mjs && node --check production-server.mjs",
     "email:once": "node notification-cron.mjs"
   },
   "dependencies": {
