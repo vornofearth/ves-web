@@ -1,6 +1,6 @@
 {
   "name": "ves-web",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,11 +9,13 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test",
-    "check": "node --check server.mjs && node --check validation.mjs && node --check admin.mjs && node --check notification-render.mjs"
+    "check": "node --check server.mjs && node --check validation.mjs && node --check admin.mjs && node --check notification-render.mjs && node --check notification-worker.mjs && node --check notification-cron.mjs",
+    "email:once": "node notification-cron.mjs"
   },
   "dependencies": {
     "express": "5.3.0",
     "multer": "2.5.0",
-    "mysql2": "3.27.0"
+    "mysql2": "3.27.0",
+    "nodemailer": "^8.0.0"
   }
 }
