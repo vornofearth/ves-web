@@ -1,4 +1,5 @@
--- VES staging schema. Run once in a dedicated, empty STAGING database.
+-- VES staging schema 0.4.0-dev.2 (external objects).
+-- Import only into a dedicated, empty STAGING database. Not a migration.
 CREATE TABLE IF NOT EXISTS ves_counters (
   ref_year SMALLINT UNSIGNED NOT NULL PRIMARY KEY,
   next_number BIGINT UNSIGNED NOT NULL
@@ -25,7 +26,13 @@ CREATE TABLE IF NOT EXISTS ves_photos (
   content_type VARCHAR(32) NOT NULL DEFAULT 'image/jpeg',
   content_sha256 CHAR(64) CHARACTER SET ascii NOT NULL,
   byte_length INT UNSIGNED NOT NULL,
-  image_data LONGBLOB NOT NULL,
+  storage_bucket VARCHAR(63) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  object_key VARCHAR(512) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  object_version VARCHAR(1024) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  storage_status VARCHAR(24) NOT NULL DEFAULT 'pending',
+  created_at DATETIME(6) NOT NULL,
+  verified_at DATETIME(6) NULL,
+  UNIQUE KEY uq_photo_object (storage_bucket,object_key),
   UNIQUE KEY (enquiry_id,position),
   CONSTRAINT fk_photo_enquiry FOREIGN KEY (enquiry_id) REFERENCES ves_enquiries(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
