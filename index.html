@@ -102,7 +102,7 @@
     <div class="mark" aria-hidden="true">VES</div>
     <h1>Vaughn Electrical Services</h1>
     <p>Armidale, NSW &amp; surrounding districts</p>
-    <p class="preview">Website preview &middot; v0.3.3</p>
+    <p class="preview">Website preview &middot; v0.3.4</p>
   </header>
   <nav aria-label="Main navigation">
     <a href="#home" data-page="home" aria-current="page">Home</a>
@@ -139,11 +139,11 @@
     <!-- Local-only demo: no form submission, network requests, or application storage. -->
     <div class="fields" role="group" aria-label="Quote request demonstration" aria-describedby="preview-notice">
       <div class="pair">
-        <div class="field"><label for="customer">Name (required)</label><input id="customer" type="text" required maxlength="120" autocomplete="off" placeholder="Your name"></div>
-        <div class="field"><label for="telephone">Telephone (required)</label><input id="telephone" type="tel" required maxlength="40" autocomplete="off" placeholder="Your contact number"></div>
+        <div class="field"><label for="customer">Name</label><input id="customer" type="text" required maxlength="120" autocomplete="off" placeholder="Your name"></div>
+        <div class="field"><label for="telephone">Telephone</label><input id="telephone" type="tel" required maxlength="40" autocomplete="off" placeholder="Your contact number"></div>
       </div>
       <div class="field"><label for="email">Email <span class="small">(optional)</span></label><input id="email" type="email" maxlength="254" autocomplete="off" placeholder="Email address"></div>
-      <div class="field"><label for="location">Job location (required)</label><input id="location" type="text" required maxlength="120" autocomplete="off" placeholder="Suburb or postcode"></div>
+      <div class="field"><label for="location">Job location</label><input id="location" type="text" required maxlength="120" autocomplete="off" placeholder="Suburb or postcode"></div>
       <fieldset>
         <legend>Type of work</legend>
         <label class="choice"><input type="radio" name="work-demo" value="electrical" checked> Electrical</label>
@@ -152,7 +152,7 @@
         <label class="choice"><input type="radio" name="work-demo" value="technical"> Technical Services</label>
         <label class="choice"><input type="radio" name="work-demo" value="other"> Other</label>
       </fieldset>
-      <div class="field"><label for="description">Job description (required)</label><textarea id="description" required maxlength="3000" autocomplete="off" placeholder="What would you like done?"></textarea></div>
+      <div class="field"><label for="description">Job description</label><textarea id="description" required maxlength="3000" autocomplete="off" placeholder="What would you like done?"></textarea></div>
       <div class="upload">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
         <div><strong>Attach photographs</strong></div>
@@ -163,7 +163,7 @@
         <button type="button" id="clear-photos" class="secondary-button" hidden>Remove selected images</button>
         <p class="small">Only photograph equipment from a safe position. Do not remove electrical covers or approach damaged or exposed wiring.</p>
       </div>
-      <label class="choice consent"><input type="checkbox" id="consent-demo"> I understand this is a local demonstration and no enquiry will be sent. (Required)</label>
+      <label class="choice consent"><input type="checkbox" id="consent-demo"> I understand this is a local demonstration and no enquiry will be sent.</label>
       <button class="button" id="check-demo" type="button" disabled>Check demo enquiry</button>
       <button class="secondary-button" id="reset-demo" type="button" disabled>Clear demonstration</button>
       <div id="demo-result" class="notice result" role="status" aria-live="polite" hidden></div>
