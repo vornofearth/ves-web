@@ -80,7 +80,7 @@ export function createAdminHandler({pool,env,stagingUser,stagingPassword}) {
           await db.query('SELECT storage_bucket,object_key,object_version,storage_status,verified_at FROM ves_photos LIMIT 0');
           await db.query('SELECT id FROM ves_events LIMIT 0');
           await db.query('SELECT id FROM ves_notification_outbox LIMIT 0');
-          return '<h2>System</h2><dl><dt>Database</dt><dd>Five schema checks passed</dd><dt>Application</dt><dd>v1.0.0</dd><dt>Environment</dt><dd>'+(production?'Production':'Private staging')+'</dd><dt>Submissions</dt><dd>'+((production?env.VES_ACCEPT_ENQUIRIES:env.ALLOW_TEST_SUBMISSIONS)==='yes'?'Enabled':'Disabled')+'</dd><dt>Photo uploads</dt><dd>Disabled</dd><dt>Notification delivery</dt><dd>'+(env.VES_EMAIL_ENABLED==='yes'?'Enabled in configuration; check delivery state':'Disabled')+'</dd></dl>';
+          return '<h2>System</h2><dl><dt>Database</dt><dd>Five schema checks passed</dd><dt>Application</dt><dd>v1.0.0</dd><dt>Environment</dt><dd>'+(production?'Production':'Private staging')+'</dd><dt>'+(production?'Submissions':'Test submissions')+'</dt><dd>'+((production?env.VES_ACCEPT_ENQUIRIES:env.ALLOW_TEST_SUBMISSIONS)==='yes'?'Enabled':'Disabled')+'</dd><dt>Photo uploads</dt><dd>Disabled</dd><dt>Notification delivery</dt><dd>'+(env.VES_EMAIL_ENABLED==='yes'?'Enabled in configuration; check delivery state':'Disabled')+'</dd></dl>';
         });return reply(200,'System',body);
       }
       if(req.path==='/enquiries'){
