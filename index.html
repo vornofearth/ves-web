@@ -4,108 +4,186 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0f4c81">
+  <meta name="theme-color" content="#1d6fb8">
   <title>Vaughn Electrical Services</title>
   <style>
     :root {
-      --bg: #eef5fb;
-      --panel: #ffffff;
-      --fg: #12324d;
-      --muted: #58728a;
-      --accent: #1d6fb8;
-      --accent-soft: #d7e9f8;
-      --line: #c9dced;
-      --ok: #2f8f5b;
+      color-scheme: light;
+      --bg:#eef5fb; --panel:#fff; --fg:#12324d; --muted:#58728a;
+      --accent:#1d6fb8; --line:#c9dced; --soft:#f0f7fc;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing:border-box; }
     body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: linear-gradient(180deg, #f6fbff 0%, var(--bg) 100%);
-      color: var(--fg);
-      display: grid;
-      place-items: center;
-      padding: clamp(20px, 5vw, 64px);
+      margin:0; min-height:100vh; min-height:100svh;
+      font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:linear-gradient(180deg,#f6fbff,var(--bg));
+      color:var(--fg); line-height:1.6;
+      padding:clamp(12px,4vw,48px) clamp(12px,4vw,32px);
     }
     main {
-      width: 100%;
-      max-width: 720px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: clamp(28px, 5vw, 52px);
-      box-shadow: 0 14px 38px rgba(18, 50, 77, 0.08);
+      width:100%; max-width:760px; margin:0 auto; background:var(--panel);
+      border:1px solid var(--line); border-radius:18px;
+      padding:clamp(22px,5vw,48px); box-shadow:0 14px 38px rgba(18,50,77,.08);
     }
-    .mark {
-      display: inline-block;
-      font-size: clamp(54px, 13vw, 110px);
-      line-height: 1;
-      letter-spacing: -0.045em;
-      font-weight: 800;
-      color: var(--accent);
-      margin: 0 0 10px;
+    .mark { font-size:clamp(54px,13vw,110px); line-height:1; letter-spacing:-.045em;
+      font-weight:800; color:var(--accent); margin:0 0 12px; }
+    h1 { font-size:clamp(25px,4.8vw,40px); line-height:1.15; margin:0 0 8px; }
+    h2 { font-size:clamp(21px,4vw,26px); line-height:1.25; margin:0 0 12px; }
+    h3 { font-size:1.05rem; line-height:1.4; margin:0 0 3px; }
+    p { margin:0 0 14px; color:var(--muted); }
+    a { color:var(--accent); overflow-wrap:anywhere; text-underline-offset:3px; }
+    a:focus-visible, input:focus-visible, textarea:focus-visible, button:focus-visible {
+      outline:3px solid #1d6fb8; outline-offset:3px;
     }
-    h1 {
-      font-size: clamp(28px, 5vw, 44px);
-      line-height: 1.12;
-      margin: 0 0 12px;
+    .preview { font-size:.83rem; color:var(--muted); margin-top:12px; }
+    nav { display:flex; flex-wrap:wrap; gap:6px 20px; border-block:1px solid var(--line);
+      margin:24px 0; padding:8px 0; }
+    nav a { display:inline-flex; align-items:center; min-height:44px; text-decoration:none;
+      font-weight:600; color:var(--muted); border-bottom:2px solid transparent; }
+    nav a[aria-current="page"] { color:var(--accent); border-color:var(--accent); }
+    section { scroll-margin-top:16px; }
+    section[hidden] { display:none; }
+    .service { display:flex; align-items:flex-start; gap:16px; margin:18px 0; }
+    .service p { margin:0; font-size:.96rem; }
+    .symbol { flex:0 0 46px; width:46px; height:46px; display:grid; place-items:center;
+      background:var(--soft); color:var(--accent); border-radius:10px; }
+    svg { width:24px; height:24px; stroke:currentColor; stroke-width:1.7;
+      stroke-linecap:round; stroke-linejoin:round; fill:none; }
+    .button { display:flex; align-items:center; justify-content:center; text-align:center;
+      min-height:48px; width:100%; padding:12px 16px; border-radius:9px;
+      background:var(--accent); color:white; border:1px solid var(--accent);
+      text-decoration:none; font:inherit; font-weight:650; }
+    a.button:hover { background:#15598f; }
+    .cta { margin-top:26px; }
+    .small { font-size:.86rem; }
+    .center { text-align:center; }
+    .notice { background:var(--soft); border:1px solid var(--line); border-radius:9px;
+      padding:12px 14px; font-size:.9rem; margin:0 0 20px; }
+    .notice p { margin:0; }
+    .fields { display:grid; gap:16px; }
+    label,legend { font-weight:600; }
+    .field { display:grid; gap:5px; min-width:0; }
+    input[type=text],input[type=tel],input[type=email],textarea {
+      display:block; width:100%; min-height:46px; border:1px solid #a9c2d8;
+      border-radius:8px; padding:10px 12px; color:var(--fg); background:white;
+      font:inherit; font-size:16px;
     }
-    p {
-      color: var(--muted);
-      line-height: 1.7;
-      margin: 0 0 18px;
-    }
-    hr {
-      border: 0;
-      border-top: 1px solid var(--line);
-      margin: 26px 0;
-    }
-    .status {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--accent-soft);
-      color: var(--fg);
-      border: 1px solid #b9d5ee;
-      border-radius: 999px;
-      padding: 10px 14px;
-      font-size: 0.92rem;
-      margin-bottom: 18px;
-    }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--ok);
-    }
-    .contact {
-      display: inline-block;
-      color: var(--accent);
-      text-decoration: none;
-      font-weight: 600;
-    }
-    .contact:hover { text-decoration: underline; }
-    footer {
-      font-size: 0.84rem;
-      color: var(--muted);
-      line-height: 1.7;
-      margin-top: 12px;
-    }
+    textarea { min-height:120px; resize:vertical; }
+    input::placeholder,textarea::placeholder { color:#647b8f; }
+    fieldset { border:0; padding:0; margin:0; min-width:0; }
+    legend { margin-bottom:6px; }
+    .choice { display:flex; align-items:center; gap:10px; min-height:40px; font-weight:400; }
+    input[type=radio],input[type=checkbox] { width:18px; height:18px; accent-color:var(--accent); flex-shrink:0; }
+    .upload { border:1px dashed #a9c2d8; border-radius:10px; background:var(--soft);
+      padding:20px 14px; text-align:center; }
+    .upload svg { color:var(--accent); width:30px; height:30px; }
+    .upload p { margin:6px 0 0; }
+    .consent { align-items:flex-start; font-size:.9rem; }
+    button:disabled { background:#e3edf5; border-color:#c9dced; color:#58728a; cursor:not-allowed; }
+    footer { margin-top:30px; padding-top:22px; border-top:1px solid var(--line);
+      color:var(--muted); font-size:.82rem; line-height:1.7; }
+    footer p { margin:0; }
+    @media(min-width:620px) { .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; } }
+    @media(max-width:360px) { nav { gap:4px 12px; } nav a { font-size:.9rem; } }
   </style>
 </head>
 <body>
-  <main>
+<main>
+  <header>
     <div class="mark" aria-hidden="true">VES</div>
     <h1>Vaughn Electrical Services</h1>
-    <div class="status"><span class="dot" aria-hidden="true"></span> Website preview &middot; v0.1.2</div>
-    <p>Our new website is under development. This preview does not accept enquiries or collect customer information.</p>
-    <p>For now, please contact us at <a class="contact" href="mailto:hello@vaughnelectrical.com.au">hello@vaughnelectrical.com.au</a>.</p>
-    <hr>
-    <footer>
-      Tangentic Pty Ltd &middot; ABN 48 603 872 439<br>
-      NSW electrical contractor licence 475417C
-    </footer>
-  </main>
+    <p>Armidale, NSW &amp; surrounding districts</p>
+    <p class="preview">Website preview &middot; v0.2.0</p>
+  </header>
+  <nav aria-label="Main navigation">
+    <a href="#home" data-page="home" aria-current="page">Home</a>
+    <a href="#quote" data-page="quote">Request a quote</a>
+    <a href="#contact" data-page="contact">Contact</a>
+  </nav>
+  <section id="home" data-view aria-labelledby="home-title">
+    <h2 id="home-title" tabindex="-1">Our services</h2>
+    <div class="notice"><p>Our website is under development. The following service categories are proposed and subject to final confirmation. Online quote requests are not yet available.</p></div>
+    <article class="service">
+      <div class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-5 5 5 5 0 0 1-5-5V8zm5 8v5"/></svg></div>
+      <div><h3>Electrical</h3><p>Installations, repairs, fault finding and maintenance.</p></div>
+    </article>
+    <article class="service">
+      <div class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m14 7 3-3 4 4-3 3-2-2-10 10-3-3L13 6l-2-2 2-2 3 2"/></svg></div>
+      <div><h3>Property maintenance</h3><p>General repairs, minor carpentry and handyman services.</p></div>
+    </article>
+    <article class="service">
+      <div class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 5a6 6 0 0 0-7 8L3 17l4 4 8-8a6 6 0 0 0 6-7l-4 4-3-3 3-4a6 6 0 0 0-3 2z"/></svg></div>
+      <div><h3>Equipment repairs</h3><p>Mechanical and electrical equipment maintenance.</p></div>
+    </article>
+    <div class="cta">
+      <a class="button" href="#quote">Request a quote</a>
+      <p class="small center" style="margin-top:8px">Preview the planned quote request form.</p>
+    </div>
+  </section>
+  <section id="quote" data-view aria-labelledby="quote-title">
+    <h2 id="quote-title" tabindex="-1">Request a quote</h2>
+    <div class="notice" id="preview-notice"><p>This is a demonstration only. Please use fictitious details. Nothing entered here is sent or saved by VES, and no quote or job reference is issued.</p></div>
+    <!-- Intentionally no form element, field names, submission endpoint or storage. -->
+    <div class="fields" role="group" aria-label="Quote request demonstration" aria-describedby="preview-notice">
+      <div class="pair">
+        <div class="field"><label for="customer">Name</label><input id="customer" type="text" autocomplete="off" placeholder="Your name"></div>
+        <div class="field"><label for="telephone">Telephone</label><input id="telephone" type="tel" autocomplete="off" placeholder="Your contact number"></div>
+      </div>
+      <div class="field"><label for="email">Email <span class="small">(optional)</span></label><input id="email" type="email" autocomplete="off" placeholder="Email address"></div>
+      <div class="field"><label for="location">Job location</label><input id="location" type="text" autocomplete="off" placeholder="Suburb or postcode"></div>
+      <fieldset>
+        <legend>Type of work</legend>
+        <label class="choice"><input type="radio" name="work-demo" value="electrical" checked> Electrical</label>
+        <label class="choice"><input type="radio" name="work-demo" value="maintenance"> Property maintenance</label>
+        <label class="choice"><input type="radio" name="work-demo" value="equipment"> Equipment repairs</label>
+        <label class="choice"><input type="radio" name="work-demo" value="other"> Other</label>
+      </fieldset>
+      <div class="field"><label for="description">Job description</label><textarea id="description" autocomplete="off" placeholder="What would you like done?"></textarea></div>
+      <div class="upload" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
+        <div><strong>Attach photographs</strong></div>
+        <p class="small">Camera or photo gallery &mdash; coming in a later release.</p>
+        <p class="small">Only photograph equipment from a safe position. Do not remove electrical covers or approach damaged or exposed wiring.</p>
+      </div>
+      <label class="choice consent"><input type="checkbox" id="consent-demo"> I consent to VES using my information to respond to this enquiry.</label>
+      <button class="button" type="button" disabled>Submit enquiry</button>
+      <p class="small center">Submissions and uploads are disabled in this preview.</p>
+    </div>
+  </section>
+  <section id="contact" data-view aria-labelledby="contact-title">
+    <h2 id="contact-title" tabindex="-1">Contact</h2>
+    <p>Armidale and surrounding districts, NSW.</p>
+    <p><a href="mailto:hello@vaughnelectrical.com.au">hello@vaughnelectrical.com.au</a></p>
+    <p class="small">Our online quotation service is under development.</p>
+    <a class="button" href="#quote">Request a quote</a>
+  </section>
+  <footer>
+    <p>Tangentic Pty Ltd &middot; ABN 48 603 872 439</p>
+    <p>NSW electrical contractor licence 475417C</p>
+  </footer>
+</main>
+<script>
+(function () {
+  "use strict";
+  const views = Array.from(document.querySelectorAll("[data-view]"));
+  const links = Array.from(document.querySelectorAll("nav [data-page]"));
+  const pages = views.map(view => view.id);
+  function render(focusHeading) {
+    const hash = window.location.hash.slice(1);
+    const page = pages.includes(hash) ? hash : "home";
+    views.forEach(view => { view.hidden = view.id !== page; });
+    links.forEach(link => {
+      if (link.dataset.page === page) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    if (focusHeading) {
+      const heading = document.getElementById(page + "-title");
+      if (heading) heading.focus();
+    }
+  }
+  window.addEventListener("hashchange", () => render(true));
+  render(false);
+})();
+</script>
 </body>
 </html>
