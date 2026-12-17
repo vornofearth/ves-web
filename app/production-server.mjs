@@ -10,7 +10,7 @@ const pool=cfg.dbReady?mysql.createPool({host:process.env.DB_HOST,port:Number(pr
 const app=express();app.disable('x-powered-by');
 app.use((req,res,next)=>{res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Strict-Transport-Security':'max-age=31536000','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});next();});
 if(pool&&process.env.VES_ADMIN_ENABLED==='yes')app.use('/admin',createAdminHandler({pool,env:{...process.env,VES_MODE:'production'}}));
-app.get('/',(req,res)=>res.type('html').send(productionPage(cfg.open)));
+for(const [path,view] of [['/','home'],['/quote','quote'],['/contact','contact'],['/privacy','privacy']])app.get(path,(req,res)=>res.type('html').send(productionPage(cfg.open,view)));
 app.get('/healthz',(req,res)=>res.json({ok:true,mode:'production',enquiriesEnabled:cfg.open}));
 app.get('/robots.txt',(req,res)=>res.type('text').send('User-agent: *\nDisallow: /api/\nDisallow: /admin/\nDisallow: /healthz\n'));
 let active=0,windowStarted=Date.now(),attempts=0;
