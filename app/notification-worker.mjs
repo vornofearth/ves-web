@@ -53,6 +53,7 @@ export async function runOnce({env,store,transport}){
   if(!config)return {state:'disabled'};
   const job=await store.claim();
   if(!job)return {state:'idle'};
+  if(typeof job.outbox_id!=='string'||!/^[1-9]\d{0,19}$/.test(job.outbox_id)||BigInt(job.outbox_id)<BigInt(config.min))throw Error('Claim outside activation boundary');
   let message;
   try{message=renderNotification(job,env);if(!message)throw Error('Renderer disabled');}
   catch{await store.finish(job,{state:'failed',error:'RENDER_INVALID',delay:0});return {state:'failed'};}
