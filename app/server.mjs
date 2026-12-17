@@ -3,6 +3,7 @@ import multer from 'multer';
 import mysql from 'mysql2/promise';
 import {timingSafeEqual} from 'node:crypto';
 import page from './page.mjs';
+import {createAdminHandler} from './admin.mjs';
 import {validate, InputError, referenceYear, reference, requestHash} from './validation.mjs';
 
 const required = key => {
@@ -21,6 +22,11 @@ const app=express();
 app.disable('x-powered-by');
 app.use((req,res,next)=>{
   res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});
+  next();
+});
+// Admin is mounted before the demo gate and has an independent fail-closed gate.
+app.use('/admin',createAdminHandler({pool,env:process.env,stagingUser:username,stagingPassword:password}));
+app.use((req,res,next)=>{
   const raw=req.get('authorization')||'';
   let got=Buffer.alloc(0);
   if (/^Basic /i.test(raw)) got=Buffer.from(raw.slice(6),'base64');
