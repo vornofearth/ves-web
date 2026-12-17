@@ -80,6 +80,14 @@
     .upload p { margin:6px 0 0; }
     .consent { align-items:flex-start; font-size:.9rem; }
     button:disabled { background:#e3edf5; border-color:#c9dced; color:#58728a; cursor:not-allowed; }
+    input[type=file] { display:block; max-width:100%; width:100%; margin:12px auto 6px; font:inherit; font-size:.9rem; }
+    input[type=file]::file-selector-button { background:white; color:var(--accent); border:1px solid var(--line); padding:10px; border-radius:7px; margin-right:8px; font:inherit; cursor:pointer; }
+    .secondary-button { background:white; border:1px solid var(--line); border-radius:8px; padding:10px 16px; min-height:44px; color:var(--accent); font:inherit; font-weight:600; cursor:pointer; }
+    [hidden] { display:none !important; }
+    input[aria-invalid=true],textarea[aria-invalid=true] { border-color:#ad4038; }
+    .result { margin:0; white-space:pre-line; overflow-wrap:anywhere; }
+    .result[data-state=error], #photo-status[data-state=error] { color:#97372f; }
+    .result[data-state=success] { color:#216743; }
     footer { margin-top:30px; padding-top:22px; border-top:1px solid var(--line);
       color:var(--muted); font-size:.82rem; line-height:1.7; }
     footer p { margin:0; }
@@ -93,7 +101,7 @@
     <div class="mark" aria-hidden="true">VES</div>
     <h1>Vaughn Electrical Services</h1>
     <p>Armidale, NSW &amp; surrounding districts</p>
-    <p class="preview">Website preview &middot; v0.2.2</p>
+    <p class="preview">Website preview &middot; v0.3.0</p>
   </header>
   <nav aria-label="Main navigation">
     <a href="#home" data-page="home" aria-current="page">Home</a>
@@ -127,14 +135,14 @@
   <section id="quote" data-view aria-labelledby="quote-title">
     <h2 id="quote-title" tabindex="-1">Request a quote</h2>
     <div class="notice" id="preview-notice"><p>This is a demonstration only. Please use fictitious details. Nothing entered here is sent or saved by VES, and no quote or job reference is issued.</p></div>
-    <!-- Intentionally no form element, field names, submission endpoint or storage. -->
+    <!-- Local-only demo: no form submission, network requests, or application storage. -->
     <div class="fields" role="group" aria-label="Quote request demonstration" aria-describedby="preview-notice">
       <div class="pair">
-        <div class="field"><label for="customer">Name</label><input id="customer" type="text" autocomplete="off" placeholder="Your name"></div>
-        <div class="field"><label for="telephone">Telephone</label><input id="telephone" type="tel" autocomplete="off" placeholder="Your contact number"></div>
+        <div class="field"><label for="customer">Name (required)</label><input id="customer" type="text" required maxlength="120" autocomplete="off" placeholder="Your name"></div>
+        <div class="field"><label for="telephone">Telephone (required)</label><input id="telephone" type="tel" required maxlength="40" autocomplete="off" placeholder="Your contact number"></div>
       </div>
-      <div class="field"><label for="email">Email <span class="small">(optional)</span></label><input id="email" type="email" autocomplete="off" placeholder="Email address"></div>
-      <div class="field"><label for="location">Job location</label><input id="location" type="text" autocomplete="off" placeholder="Suburb or postcode"></div>
+      <div class="field"><label for="email">Email <span class="small">(optional)</span></label><input id="email" type="email" maxlength="254" autocomplete="off" placeholder="Email address"></div>
+      <div class="field"><label for="location">Job location (required)</label><input id="location" type="text" required maxlength="120" autocomplete="off" placeholder="Suburb or postcode"></div>
       <fieldset>
         <legend>Type of work</legend>
         <label class="choice"><input type="radio" name="work-demo" value="electrical" checked> Electrical</label>
@@ -143,16 +151,22 @@
         <label class="choice"><input type="radio" name="work-demo" value="technical"> Technical Services</label>
         <label class="choice"><input type="radio" name="work-demo" value="other"> Other</label>
       </fieldset>
-      <div class="field"><label for="description">Job description</label><textarea id="description" autocomplete="off" placeholder="What would you like done?"></textarea></div>
-      <div class="upload" aria-disabled="true">
+      <div class="field"><label for="description">Job description (required)</label><textarea id="description" required maxlength="3000" autocomplete="off" placeholder="What would you like done?"></textarea></div>
+      <div class="upload">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
         <div><strong>Attach photographs</strong></div>
-        <p class="small">Camera or photo gallery &mdash; coming in a later release.</p>
+        <label for="photos-demo" class="small">Choose test photographs</label>
+        <input id="photos-demo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple aria-describedby="photo-limit photo-status">
+        <p id="photo-limit" class="small">Optional: up to 5 images, 10 MiB each. Use non-sensitive test images only. Nothing is uploaded.</p>
+        <p id="photo-status" class="small" role="status" aria-live="polite">No images selected.</p>
+        <button type="button" id="clear-photos" class="secondary-button" hidden>Remove selected images</button>
         <p class="small">Only photograph equipment from a safe position. Do not remove electrical covers or approach damaged or exposed wiring.</p>
       </div>
-      <label class="choice consent"><input type="checkbox" id="consent-demo"> I consent to VES using my information to respond to this enquiry.</label>
-      <button class="button" type="button" disabled>Submit enquiry</button>
-      <p class="small center">Submissions and uploads are disabled in this preview.</p>
+      <label class="choice consent"><input type="checkbox" id="consent-demo"> I understand this is a local demonstration and no enquiry will be sent. (Required)</label>
+      <button class="button" id="check-demo" type="button" disabled>Check demo enquiry</button>
+      <button class="secondary-button" id="reset-demo" type="button" disabled>Clear demonstration</button>
+      <div id="demo-result" class="notice result" role="status" aria-live="polite" hidden></div>
+      <p class="small center">Local demonstration only &mdash; no live submissions, uploads or job references.</p>
     </div>
   </section>
   <section id="contact" data-view aria-labelledby="contact-title">
@@ -188,6 +202,94 @@
   }
   window.addEventListener("hashchange", () => render(true));
   render(false);
+
+  const fields = ["customer","telephone","email","location","description"].map(id => document.getElementById(id));
+  const photos = document.getElementById("photos-demo");
+  const photoStatus = document.getElementById("photo-status");
+  const clearPhotos = document.getElementById("clear-photos");
+  const consent = document.getElementById("consent-demo");
+  const check = document.getElementById("check-demo");
+  const reset = document.getElementById("reset-demo");
+  const result = document.getElementById("demo-result");
+  const maxBytes = 10 * 1024 * 1024;
+  function showResult(message, state) {
+    result.textContent = message;
+    result.dataset.state = state;
+    result.hidden = false;
+  }
+  function hideResult() { result.hidden = true; result.textContent = ""; }
+  function clearPhotoSelection() {
+    photos.value = "";
+    photoStatus.textContent = "No images selected.";
+    delete photoStatus.dataset.state;
+    clearPhotos.hidden = true;
+    hideResult();
+  }
+  function photoProblem(files) {
+    if (files.length > 5) return "Choose no more than 5 images.";
+    for (const file of files) {
+      if (!/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) return "Choose JPEG, PNG, WebP or HEIC/HEIF images.";
+      if (file.size <= 0 || file.size > maxBytes) return "Each image must be between 1 byte and 10 MiB.";
+    }
+    return "";
+  }
+  photos.addEventListener("change", () => {
+    hideResult();
+    const files = Array.from(photos.files);
+    const problem = photoProblem(files);
+    clearPhotos.hidden = !files.length;
+    photoStatus.textContent = problem || (files.length ? files.length + (files.length === 1 ? " image selected" : " images selected") + " locally. No upload has occurred." : "No images selected.");
+    photoStatus.dataset.state = problem ? "error" : "normal";
+  });
+  clearPhotos.addEventListener("click", clearPhotoSelection);
+  fields.forEach(field => field.addEventListener("input", () => {
+    field.removeAttribute("aria-invalid");
+    field.setCustomValidity("");
+    hideResult();
+  }));
+  consent.addEventListener("change", hideResult);
+  document.querySelectorAll('input[name="work-demo"]').forEach(radio => radio.addEventListener("change", hideResult));
+  check.addEventListener("click", () => {
+    for (const field of fields) {
+      field.setCustomValidity("");
+      if (field.required && !field.value.trim()) field.setCustomValidity("Please complete this field.");
+      if (field.id === "telephone" && field.value.trim()) {
+        const digits = field.value.replace(/\D/g, "");
+        if (!/^[+\d\s().-]+$/.test(field.value) || digits.length < 8 || digits.length > 15) field.setCustomValidity("Please enter a valid-looking contact number.");
+      }
+      if (!field.checkValidity()) {
+        field.setAttribute("aria-invalid", "true");
+        showResult("Please check the highlighted field.", "error");
+        field.reportValidity();
+        field.focus();
+        return;
+      }
+      field.removeAttribute("aria-invalid");
+    }
+    if (photoProblem(Array.from(photos.files))) {
+      showResult("Please correct or remove the selected images.", "error");
+      photos.focus();
+      return;
+    }
+    if (!consent.checked) {
+      showResult("Please acknowledge that this is a demonstration.", "error");
+      consent.focus();
+      return;
+    }
+    const selected = document.querySelector('input[name="work-demo"]:checked');
+    if (!selected) { showResult("Please select a work category.", "error"); return; }
+    const category = selected.closest("label").textContent.trim();
+    showResult("Demo validation passed.\nWork category: " + category + "\nImages selected locally: " + photos.files.length + "\nNo enquiry was submitted, stored or assigned a job reference.", "success");
+  });
+  reset.addEventListener("click", () => {
+    fields.forEach(field => { field.value = ""; field.setCustomValidity(""); field.removeAttribute("aria-invalid"); });
+    document.querySelectorAll('input[name="work-demo"]').forEach(radio => { radio.checked = radio.defaultChecked; });
+    consent.checked = false;
+    clearPhotoSelection();
+    fields[0].focus();
+  });
+  check.disabled = false;
+  reset.disabled = false;
 })();
 </script>
 </body>
