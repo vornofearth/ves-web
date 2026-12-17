@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0f4c81">
+  <title>Vaughn Electrical Services</title>
+  <style>
+    :root {
+      --bg: #eef5fb;
+      --panel: #ffffff;
+      --fg: #12324d;
+      --muted: #58728a;
+      --accent: #1d6fb8;
+      --accent-soft: #d7e9f8;
+      --line: #c9dced;
+      --ok: #2f8f5b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #f6fbff 0%, var(--bg) 100%);
+      color: var(--fg);
+      display: grid;
+      place-items: center;
+      padding: clamp(20px, 5vw, 64px);
+    }
+    main {
+      width: 100%;
+      max-width: 720px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: clamp(28px, 5vw, 52px);
+      box-shadow: 0 14px 38px rgba(18, 50, 77, 0.08);
+    }
+    .mark {
+      display: inline-block;
+      font-size: clamp(54px, 13vw, 110px);
+      line-height: 1;
+      letter-spacing: -0.045em;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 0 0 10px;
+    }
+    h1 {
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.12;
+      margin: 0 0 12px;
+    }
+    p {
+      color: var(--muted);
+      line-height: 1.7;
+      margin: 0 0 18px;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 26px 0;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--accent-soft);
+      color: var(--fg);
+      border: 1px solid #b9d5ee;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      margin-bottom: 18px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    .contact {
+      display: inline-block;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .contact:hover { text-decoration: underline; }
+    footer {
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">VES</div>
+    <h1>Vaughn Electrical Services</h1>
+    <div class="status"><span class="dot" aria-hidden="true"></span> Website preview &middot; v0.1.2</div>
+    <p>Our new website is under development. This preview does not accept enquiries or collect customer information.</p>
+    <p>For now, please contact us at <a class="contact" href="mailto:hello@vaughnelectrical.com.au">hello@vaughnelectrical.com.au</a>.</p>
+    <hr>
+    <footer>
+      Tangentic Pty Ltd &middot; ABN 48 603 872 439<br>
+      NSW electrical contractor licence 475417C
+    </footer>
+  </main>
+</body>
+</html>
