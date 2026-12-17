@@ -1,4 +1,4 @@
-# VES v0.4.0 — private staging development
+# VES v0.5.0 — private staging development
 
 **Deployment mainline: `main`; feature branches require review before merge.** The repository-root `index.html` is the public static preview. The `app/` directory is an independent, staging-only Node application. Do not point the live domain at the application until its production release is explicitly enabled and verified. This is a development candidate, not a production release. Use only synthetic test data and non-sensitive images. No customer enquiries or real job references.
 
@@ -16,7 +16,7 @@
 - Inputs validated server-side, SQL parameterised. Image processing and external upload are not enabled in this database commissioning build.
 - External object storage: ves_photos stores metadata only, including bucket/key, optional version, size, SHA-256 and verification state. The S3-compatible adapter, upload lifecycle and orphan reconciliation are pending. SQL transactions cannot roll back external object writes; implement verified uploads, retry/reconciliation and independent backup/restore before accepting photographs.
 - TEST-VES-YYYY-NNNNNN uses Sydney year, transactional per-year counter and unique constraints. UTC timestamps. UUID idempotency key and request fingerprint mitigate ambiguous retries; retry without editing after network failure. No public lookup by reference.
-- Notification outbox is recorded, but NO SMTP delivery is implemented/enabled yet. Admin access and retention/purge tools not yet implemented. Staging authentication is not production user management. Process-local throttling is only provisional; production needs edge limits, stronger abuse controls, and multi-instance strategy.
+- Notification outbox is recorded, but NO SMTP delivery is implemented/enabled yet. Read-only staging administration is available in v0.5.0 when separately configured; retention/purge tools are not implemented. Staging authentication is not production user management. Process-local throttling is only provisional; production needs edge limits, stronger abuse controls, and multi-instance strategy.
 - No IJHARGI code, data, credentials or endpoints. No customer data in Git. Staging and production must have separate credentials and databases.
 - From app/, run npm install, npm run check, npm test; generate/review lockfile and run npm audit in real Node environment before deployment. Tests cover pure validation, not DB or HTTP integration. Do not enable production until insurance scope, privacy notice, security review, backup restore, data retention, notification delivery and end-to-end tests are complete.
 

@@ -10,7 +10,7 @@ function fixture({rows=[],fail=false}={}){
   const calls=[];
   const conn={
     async query(sql){calls.push([sql]);if(sql==='START TRANSACTION READ ONLY')return [[]];if(fail)throw Error('secret database detail');return [rows]},
-    async execute(sql,args){calls.push([sql,args]);if(fail)throw Error('secret database detail');if(sql.includes('FROM ves_enquiries WHERE reference'))return [rows];if(sql.includes('COUNT(*)'))return [[{total:0}]];return [[]]},
+    async execute(sql,args){calls.push([sql,args]);if(fail)throw Error('secret database detail');if(sql.includes('FROM ves_enquiries WHERE reference'))return [rows];if(sql.includes('AS pending'))return [[{pending:1}]];if(sql.includes('AS received'))return [[{total:1,received:1}]];if(sql.includes('COUNT(*)'))return [[{total:0}]];return [[]]},
     async rollback(){calls.push(['ROLLBACK']);},release(){calls.push(['RELEASE']);}
   };
   return {calls,pool:{async getConnection(){calls.push(['CONNECT']);return conn;}}};
@@ -58,4 +58,19 @@ test('unknown references and unavailable database do not leak details',async()=>
   const missing=await request({auth:good,path:'/enquiries/TEST-VES-2026-000002'});assert.equal(missing.status,404);
   const invalid=await request({auth:good,path:'/enquiries/invalid'});assert.equal(invalid.status,404);assert.deepEqual(invalid.calls,[]);
   const error=await request({auth:good,fail:true});assert.equal(error.status,503);assert.doesNotMatch(error.body,/secret database detail/);assert.deepEqual(error.calls.slice(-2),[['ROLLBACK'],['RELEASE']]);
+});
+
+test('overview shows aggregate counts and recent references without contact details',async()=>{
+  const r=await request({auth:good,path:'/',rows:[{cursor_id:'1',reference:'TEST-VES-2026-000001',category:'other',status:'received',customer:'private-name-not-for-list'}]});
+  assert.equal(r.status,200);assert.match(r.body,/Total enquiries/);assert.match(r.body,/Pending notifications/);assert.match(r.body,/TEST-VES-2026-000001/);assert.doesNotMatch(r.body,/private-name-not-for-list/);
+});
+test('system screen checks all five tables and reports disabled submissions',async()=>{
+  const r=await request({auth:good,path:'/system'});
+  assert.equal(r.status,200);assert.match(r.body,/Five schema checks passed/);assert.match(r.body,/Test submissions<\/dt><dd>Disabled/);
+  assert.equal(r.calls.filter(c=>c[0].includes('LIMIT 0')).length,5);
+});
+test('list renders at most 25 rows and links to older page',async()=>{
+  const rows=Array.from({length:26},(_,i)=>({cursor_id:String(26-i),reference:'TEST-VES-2026-'+String(26-i).padStart(6,'0'),category:'other',status:'received'}));
+  const r=await request({auth:good,rows});
+  assert.equal(r.status,200);assert.match(r.body,/before=2/);assert.doesNotMatch(r.body,/TEST-VES-2026-000001/);
 });
