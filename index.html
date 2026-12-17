@@ -101,7 +101,7 @@
     <div class="mark" aria-hidden="true">VES</div>
     <h1>Vaughn Electrical Services</h1>
     <p>Armidale, NSW &amp; surrounding districts</p>
-    <p class="preview">Website preview &middot; v0.3.1</p>
+    <p class="preview">Private staging &middot; v0.4.0-dev</p>
   </header>
   <nav aria-label="Main navigation">
     <a href="#home" data-page="home" aria-current="page">Home</a>
@@ -110,7 +110,7 @@
   </nav>
   <section id="home" data-view aria-labelledby="home-title">
     <h2 id="home-title" tabindex="-1">Our services</h2>
-    <div class="notice"><p>Our website is under development. The following service categories are proposed and subject to final confirmation. Online quote requests are not yet available.</p></div>
+    <div class="notice"><p>Private test environment. Use fictional customer details and non-sensitive photographs only. This is not a live quotation service.</p></div>
     <article class="service">
       <div class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-5 5 5 5 0 0 1-5-5V8zm5 8v5"/></svg></div>
       <div><h3>Electrical</h3><p>Installations, repairs, fault finding and maintenance.</p></div>
@@ -134,8 +134,8 @@
   </section>
   <section id="quote" data-view aria-labelledby="quote-title">
     <h2 id="quote-title" tabindex="-1">Request a quote</h2>
-    <div class="notice" id="preview-notice"><p>This is a demonstration only. Please use fictitious details. Nothing entered here is sent or saved by VES, and no quote or job reference is issued.</p></div>
-    <!-- Local-only demo: no form submission, network requests, or application storage. -->
+    <div class="notice" id="preview-notice"><p>Private staging: use fictitious details only. Checking is local; submitting saves test details and photographs to the staging database. No real work is booked.</p></div>
+    <!-- Staging only; submission is explicitly triggered by a button. -->
     <div class="fields" role="group" aria-label="Quote request demonstration" aria-describedby="preview-notice">
       <div class="pair">
         <div class="field"><label for="customer">Name (required)</label><input id="customer" type="text" required maxlength="120" autocomplete="off" placeholder="Your name"></div>
@@ -156,17 +156,18 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
         <div><strong>Attach photographs</strong></div>
         <label for="photos-demo" class="small">Choose test photographs</label>
-        <input id="photos-demo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple aria-describedby="photo-limit photo-status">
-        <p id="photo-limit" class="small">Optional: up to 5 images, 10 MiB each. Use non-sensitive test images only. Nothing is uploaded.</p>
+        <input id="photos-demo" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-limit photo-status">
+        <p id="photo-limit" class="small">Optional: up to 5 JPEG, PNG or WebP images, 10 MiB each. Images are uploaded only when you submit a test enquiry.</p>
         <p id="photo-status" class="small" role="status" aria-live="polite">No images selected.</p>
         <button type="button" id="clear-photos" class="secondary-button" hidden>Remove selected images</button>
         <p class="small">Only photograph equipment from a safe position. Do not remove electrical covers or approach damaged or exposed wiring.</p>
       </div>
-      <label class="choice consent"><input type="checkbox" id="consent-demo"> I understand this is a local demonstration and no enquiry will be sent. (Required)</label>
+      <label class="choice consent"><input type="checkbox" id="consent-demo"> I understand this is a private test and consent to storing fictional test details and images. (Required)</label>
       <button class="button" id="check-demo" type="button" disabled>Check demo enquiry</button>
+      <button class="button" type="button" id="submit-test" disabled>Submit test enquiry</button>
       <button class="secondary-button" id="reset-demo" type="button" disabled>Clear demonstration</button>
       <div id="demo-result" class="notice result" role="status" aria-live="polite" hidden></div>
-      <p class="small center">Local demonstration only &mdash; no live submissions, uploads or job references.</p>
+      <p class="small center">Test enquiries only. No customer job or real quotation will be created.</p>
     </div>
   </section>
   <section id="contact" data-view aria-labelledby="contact-title">
@@ -228,7 +229,7 @@
   function photoProblem(files) {
     if (files.length > 5) return "Choose no more than 5 images.";
     for (const file of files) {
-      if (!/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) return "Choose JPEG, PNG, WebP or HEIC/HEIF images.";
+      if (!/\.(jpe?g|png|webp)$/i.test(file.name)) return "Choose JPEG, PNG or WebP images.";
       if (file.size <= 0 || file.size > maxBytes) return "Each image must be between 1 byte and 10 MiB.";
     }
     return "";
@@ -290,6 +291,50 @@
   });
   check.disabled = false;
   reset.disabled = false;
+  const submit = document.getElementById("submit-test");
+  let requestId = null;
+  let completed = false;
+  let busy = false;
+  function invalidateRequest() {
+    requestId = null;
+    completed = false;
+    submit.disabled = busy;
+  }
+  fields.forEach(field => field.addEventListener("input", invalidateRequest));
+  [photos,consent,...document.querySelectorAll('input[name="work-demo"]')].forEach(el => el.addEventListener("change", invalidateRequest));
+  clearPhotos.addEventListener("click", invalidateRequest);
+  reset.addEventListener("click", invalidateRequest);
+  submit.addEventListener("click", async () => {
+    if (busy || completed) return;
+    check.click();
+    if (result.hidden || result.dataset.state !== "success") return;
+    const body = new FormData();
+    requestId ||= crypto.randomUUID();
+    body.append("requestId", requestId);
+    fields.forEach(field => body.append(field.id, field.value.trim()));
+    body.append("category", document.querySelector('input[name="work-demo"]:checked').value);
+    body.append("acknowledgement", "yes");
+    Array.from(photos.files).forEach(file => body.append("photos", file));
+    const controls = Array.from(document.querySelectorAll('#quote input, #quote textarea, #quote button'));
+    const before = controls.map(el => el.disabled);
+    busy = true;
+    controls.forEach(el => { el.disabled = true; });
+    showResult("Submitting test enquiry…", "normal");
+    try {
+      const response = await fetch("/api/enquiries", { method:"POST", body, headers:{"X-VES-Request":"staging"}, credentials:"same-origin", cache:"no-store" });
+      const data = await response.json();
+      if (!response.ok) { showResult(data.error || "Test submission failed.", "error"); return; }
+      completed = true;
+      showResult("Test enquiry recorded.\nReference: " + data.reference + "\nThis is not a customer booking.", "success");
+    } catch {
+      showResult("Could not confirm submission. Retry without changing your details to reuse the same request identifier.", "error");
+    } finally {
+      busy = false;
+      controls.forEach((el,i) => { el.disabled = before[i]; });
+      submit.disabled = completed;
+    }
+  });
+  submit.disabled = false;
 })();
 </script>
 </body>

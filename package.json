@@ -1,0 +1,20 @@
+{
+  "name": "ves-web",
+  "version": "0.4.0-dev",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "check": "node --check server.mjs && node --check validation.mjs"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "multer": "2.5.0",
+    "mysql2": "3.27.0",
+    "sharp": "0.35.6"
+  }
+}
