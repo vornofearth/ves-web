@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test",
-    "check": "node --check server.mjs && node --check validation.mjs && node --check admin.mjs"
+    "check": "node --check server.mjs && node --check validation.mjs && node --check admin.mjs && node --check notification-render.mjs"
   },
   "dependencies": {
     "express": "5.3.0",
