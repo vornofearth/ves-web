@@ -11,7 +11,7 @@ async function main(){
   const transport=nodemailer.createTransport({host:'smtp.hostinger.com',port:465,secure:true,auth:{user:env.VES_SMTP_USER,pass:env.VES_SMTP_PASSWORD},tls:{rejectUnauthorized:true,minVersion:'TLSv1.2'},connectionTimeout:5000,greetingTimeout:5000,socketTimeout:10000,disableFileAccess:true,disableUrlAccess:true});
   // Hard deadline shorter than the lease. Interrupted sends are reconciled, not resent.
   const deadline=setTimeout(()=>{console.error('VES email deadline; reconcile any active lease');process.exit(1);},45000);
-  try{const result=await runOnce({env,store:createOutboxStore(pool,cfg.min),transport});console.log('VES email '+result.state);}
+  try{const result=await runOnce({env,store:createOutboxStore(pool,cfg.min,cfg.mail.mode),transport});console.log('VES email '+result.state);}
   finally{clearTimeout(deadline);transport.close();await pool.end();}
 }
 main().catch(()=>{console.error('VES email worker failed; review private configuration or delivery state');process.exitCode=1;});

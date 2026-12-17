@@ -8,9 +8,10 @@ export function workerConfig(env){
   if(!mail)return null;
   const min=env.VES_EMAIL_MIN_OUTBOX_ID;
   // A deliberate activation boundary. Inaugural staging record is never eligible.
-  if(typeof min!=='string'||!/^[1-9]\d{0,19}$/.test(min)||BigInt(min)<2n||BigInt(min)>18446744073709551615n)throw Error('Configure a valid new-outbox activation boundary.');
+  if(typeof min!=='string'||!/^[1-9]\d{0,19}$/.test(min)||BigInt(min)<(mail.mode==='production'?1n:2n)||BigInt(min)>18446744073709551615n)throw Error('Configure a valid new-outbox activation boundary.');
   if(!env.VES_SMTP_PASSWORD||env.VES_SMTP_USER!==mail.from.address)throw Error('Configure authenticated SMTP credentials.');
   if(!env.DB_NAME||!env.DB_USER||!env.DB_PASSWORD||!env.DB_HOST)throw Error('Missing DB configuration');
+  if(mail.mode==='production'&&(env.DB_NAME!=='u752325701_ves_prod'||env.DB_USER!=='u752325701_ves_prod'))throw Error('Production database mismatch');
   return {min,mail};
 }
 export function classifyFailure(err,attempt){
@@ -23,7 +24,9 @@ export function classifyFailure(err,attempt){
   if(Number.isInteger(code)&&code>=500&&code<600)return {state:'failed',delay:0,error:'SMTP_'+code};
   return {state:'uncertain',delay:0,error:'SMTP_OUTCOME_UNKNOWN'};
 }
-export function createOutboxStore(pool,min){
+export function createOutboxStore(pool,min,mode='staging'){
+  if(!['production','staging'].includes(mode))throw Error('Invalid mode');
+  const prefix=mode==='production'?'VES-%':'TEST-VES-%';
   return {
     async claim(){
       const conn=await pool.getConnection();
@@ -31,8 +34,8 @@ export function createOutboxStore(pool,min){
         await conn.query('SET SESSION innodb_lock_wait_timeout=5');
         await conn.beginTransaction();
         // An expired sender may have delivered successfully. Never blindly retry.
-        await conn.execute("UPDATE ves_notification_outbox o JOIN ves_enquiries e ON e.id=o.enquiry_id SET o.state='uncertain',o.last_error='LEASE_EXPIRED',o.lease_token=NULL,o.lease_expires_at=NULL WHERE o.id>=? AND e.reference LIKE 'TEST-VES-%' AND o.state='sending' AND o.lease_expires_at<=UTC_TIMESTAMP(6)",[min]);
-        const [rows]=await conn.execute("SELECT CAST(o.id AS CHAR) AS outbox_id,o.attempt_count,e.reference,e.created_at,e.customer,e.telephone,e.email,e.location,e.category,e.description FROM ves_notification_outbox o JOIN ves_enquiries e ON e.id=o.enquiry_id WHERE o.id>=? AND e.reference LIKE 'TEST-VES-%' AND (o.state='pending' OR (o.state='retry_wait' AND o.next_attempt_at<=UTC_TIMESTAMP(6))) AND o.attempt_count<4 ORDER BY o.id LIMIT 1 FOR UPDATE",[min]);
+        await conn.execute("UPDATE ves_notification_outbox o JOIN ves_enquiries e ON e.id=o.enquiry_id SET o.state='uncertain',o.last_error='LEASE_EXPIRED',o.lease_token=NULL,o.lease_expires_at=NULL WHERE o.id>=? AND e.reference LIKE ? AND o.state='sending' AND o.lease_expires_at<=UTC_TIMESTAMP(6)",[min,prefix]);
+        const [rows]=await conn.execute("SELECT CAST(o.id AS CHAR) AS outbox_id,o.attempt_count,e.reference,e.created_at,e.customer,e.telephone,e.email,e.location,e.category,e.description FROM ves_notification_outbox o JOIN ves_enquiries e ON e.id=o.enquiry_id WHERE o.id>=? AND e.reference LIKE ? AND (o.state='pending' OR (o.state='retry_wait' AND o.next_attempt_at<=UTC_TIMESTAMP(6))) AND o.attempt_count<4 ORDER BY o.id LIMIT 1 FOR UPDATE",[min,prefix]);
         if(!rows.length){await conn.commit();return null;}
         const row=rows[0],token=randomUUID();
         const [updated]=await conn.execute("UPDATE ves_notification_outbox SET state='sending',attempt_count=attempt_count+1,lease_token=?,lease_expires_at=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 120 SECOND),next_attempt_at=NULL WHERE id=?",[token,row.outbox_id]);

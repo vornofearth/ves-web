@@ -8,6 +8,7 @@ const date = value => {
   return Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('en-AU',{dateStyle:'medium',timeStyle:'medium',timeZone:'Australia/Sydney'}).format(d);
 };
 const refPattern=/^TEST-VES-\d{4}-\d{6,16}$/;
+const productionRef=/^VES-\d{4}-\d{6,16}$/;
 const pageSize=25;
 const maxId=18446744073709551615n;
 function cursor(value) {
@@ -29,8 +30,8 @@ export function authorised(header,expected) {
   return timingSafeEqual(digest(raw),expected);
 }
 const css= ' :root{color-scheme:light;--bg:#eef5fb;--fg:#12324d;--muted:#58728a;--accent:#1d6fb8;--line:#c9dced}*{box-sizing:border-box}body{margin:0;background:linear-gradient(#f6fbff,var(--bg));color:var(--fg);font:16px/1.55 system-ui,sans-serif;padding:clamp(12px,4vw,40px)}main{max-width:1050px;margin:auto;background:white;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,38px);box-shadow:0 14px 38px #12324d12}header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:22px}.mark{font-size:52px;font-weight:800;letter-spacing:-.045em;color:var(--accent);line-height:1}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(23px,4vw,32px);line-height:1.2}h2{font-size:22px}.muted,small{color:var(--muted)}a{color:var(--accent);overflow-wrap:anywhere;text-underline-offset:3px}a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}nav{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:24px}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0 28px}.metric,.panel{border:1px solid var(--line);border-radius:10px;padding:16px;background:#f6fbff}.metric strong{display:block;font-size:29px;line-height:1.2;margin-bottom:5px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:14px}td{overflow-wrap:anywhere}.tag{display:inline-block;padding:3px 8px;border-radius:5px;background:#e3edf5;font-size:14px}.pager{margin-top:20px;display:flex;gap:20px}dl{display:grid;grid-template-columns:minmax(100px,1fr) 2fr;gap:8px 18px}dt{font-weight:600}dd{margin:0;overflow-wrap:anywhere}.description{white-space:pre-wrap;overflow-wrap:anywhere}.notice{border-left:3px solid var(--accent);padding:10px 14px;background:#eef5fb;margin-bottom:20px}.history{margin:0;padding-left:20px}footer{border-top:1px solid var(--line);margin-top:30px;padding-top:15px;color:var(--muted);font-size:13px}@media(max-width:550px){dl{grid-template-columns:1fr;gap:4px}dd{margin-bottom:12px}th,td{padding:9px 6px}}';
-function layout(title,content) {
-  return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+' | VES administration</title><style>'+css+'</style></head><body><main><header><span class="mark" aria-hidden="true">VES</span><div><h1>Vaughn Electrical Services</h1><span class="muted">Private administration · v0.5.1</span></div></header><nav aria-label="Administration"><a href="/admin">Overview</a><a href="/admin/enquiries">Enquiries</a><a href="/admin/system">System</a></nav><p class="notice">Staging only · Read-only · Synthetic data only</p>'+content+'<footer>VES · Times shown in Australia/Sydney · Close your browser session to clear cached HTTP Basic credentials where supported.</footer></main></body></html>';
+function layout(title,content,production=false) {
+  return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+esc(title)+' | VES administration</title><style>'+css+'</style></head><body><main><header><span class="mark" aria-hidden="true">VES</span><div><h1>Vaughn Electrical Services</h1><span class="muted">Private administration · v1.0.0</span></div></header><nav aria-label="Administration"><a href="/admin">Overview</a><a href="/admin/enquiries">Enquiries</a><a href="/admin/system">System</a></nav><p class="notice">'+(production?'Production · Read-only · Confidential customer information':'Staging only · Read-only · Synthetic data only')+'</p>'+content+'<footer>VES · Times shown in Australia/Sydney · Close your browser session to clear cached HTTP Basic credentials where supported.</footer></main></body></html>';
 }
 const metric=(label,n)=>'<div class="metric"><strong>'+esc(n)+'</strong><span class="muted">'+esc(label)+'</span></div>';
 function list(rows,before,showMore) {
@@ -55,12 +56,15 @@ async function overview(db) {
   return '<h2>Overview</h2><div class="metrics">'+metric('Total enquiries',counts[0].total)+metric('Received',counts[0].received)+metric('Pending notifications',queue[0].pending)+'</div><h2>Recent enquiries</h2>'+list(rows,null,false)+'<p><a href="/admin/enquiries">View all enquiries</a></p>';
 }
 export function createAdminHandler({pool,env,stagingUser,stagingPassword}) {
-  const expected=adminCredentials(env,stagingUser,stagingPassword);
+  const production=env.VES_MODE==='production';
+  const expected=production&&(env.VES_ADMIN_ENABLED!=='yes'||!env.VES_ADMIN_PASSWORD||env.VES_ADMIN_PASSWORD.length<32)?null:adminCredentials(env,stagingUser,stagingPassword);
+  let failed=0,windowStart=Date.now();
   return async(req,res)=>{
     res.set({'Cache-Control':'private, no-store, max-age=0','Pragma':'no-cache','Vary':'Authorization','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});
-    const reply=(status,title,body)=>res.status(status).type('html').send(layout(title,body));
+    const reply=(status,title,body)=>res.status(status).type('html').send(layout(title,body,production));
     if(!expected)return res.status(404).type('text').send('Not found.');
     if(!authorised(req.get('authorization'),expected)){
+      if(production){if(Date.now()-windowStart>=60000){failed=0;windowStart=Date.now();}if(++failed>10)return res.status(429).type('text').send('Try again shortly.');}
       res.set('WWW-Authenticate','Basic realm="VES private administration", charset="UTF-8"');
       return res.status(401).type('text').send('Administrator authentication required.');
     }
@@ -76,7 +80,7 @@ export function createAdminHandler({pool,env,stagingUser,stagingPassword}) {
           await db.query('SELECT storage_bucket,object_key,object_version,storage_status,verified_at FROM ves_photos LIMIT 0');
           await db.query('SELECT id FROM ves_events LIMIT 0');
           await db.query('SELECT id FROM ves_notification_outbox LIMIT 0');
-          return '<h2>System</h2><dl><dt>Database</dt><dd>Five schema checks passed</dd><dt>Application</dt><dd>v0.5.1</dd><dt>Environment</dt><dd>Private staging</dd><dt>Test submissions</dt><dd>'+(env.ALLOW_TEST_SUBMISSIONS==='yes'?'Enabled':'Disabled')+'</dd><dt>Photo uploads</dt><dd>Disabled</dd><dt>Notification delivery</dt><dd>'+(env.VES_EMAIL_ENABLED==='yes'?'Enabled in configuration; check delivery state':'Disabled')+'</dd></dl>';
+          return '<h2>System</h2><dl><dt>Database</dt><dd>Five schema checks passed</dd><dt>Application</dt><dd>v1.0.0</dd><dt>Environment</dt><dd>'+(production?'Production':'Private staging')+'</dd><dt>Submissions</dt><dd>'+((production?env.VES_ACCEPT_ENQUIRIES:env.ALLOW_TEST_SUBMISSIONS)==='yes'?'Enabled':'Disabled')+'</dd><dt>Photo uploads</dt><dd>Disabled</dd><dt>Notification delivery</dt><dd>'+(env.VES_EMAIL_ENABLED==='yes'?'Enabled in configuration; check delivery state':'Disabled')+'</dd></dl>';
         });return reply(200,'System',body);
       }
       if(req.path==='/enquiries'){
@@ -87,7 +91,7 @@ export function createAdminHandler({pool,env,stagingUser,stagingPassword}) {
         });return reply(200,'Enquiries','<h2>Enquiries</h2>'+list(rows.slice(0,pageSize),before,rows.length>pageSize));
       }
       const match=/^\/enquiries\/([^/]+)$/.exec(req.path);
-      if(!match||!refPattern.test(match[1]))return reply(404,'Not found','<p>Enquiry not found.</p>');
+      if(!match||!(production?productionRef:refPattern).test(match[1]))return reply(404,'Not found','<p>Enquiry not found.</p>');
       const body=await readOnly(pool,async db=>{
         const [rows]=await db.execute('SELECT CAST(id AS CHAR) AS enquiry_id,reference,customer,telephone,email,location,category,description,status,created_at,acknowledged_at FROM ves_enquiries WHERE reference=? LIMIT 1',[match[1]]);
         if(!rows.length)return null;
@@ -99,7 +103,7 @@ export function createAdminHandler({pool,env,stagingUser,stagingPassword}) {
       });return body===null?reply(404,'Not found','<p>Enquiry not found.</p>'):reply(200,'Enquiry',body);
     } catch(err) {
       console.error('VES admin read failed:',typeof err.code==='string'?err.code:'INTERNAL');
-      return reply(503,'Unavailable','<h2>Temporarily unavailable</h2><p>Could not retrieve staging data. Please try again.</p>');
+      return reply(503,'Unavailable','<h2>Temporarily unavailable</h2><p>Could not retrieve enquiry data. Please try again.</p>');
     }
   };
 }

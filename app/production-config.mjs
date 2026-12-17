@@ -3,6 +3,6 @@ export function productionConfig(env){
   if(mode!=='production')throw Error('Production entry point requires production mode');
   const origin='https://vaughnelectrical.com.au';
   const dbReady=env.DB_NAME==='u752325701_ves_prod'&&env.DB_USER==='u752325701_ves_prod'&&!!env.DB_PASSWORD&&!!env.DB_HOST;
-  const open=dbReady&&env.VES_ACCEPT_ENQUIRIES==='yes'&&env.VES_EMAIL_ENABLED==='yes'&&env.VES_EMAIL_FROM==='hello@vaughnelectrical.com.au'&&env.VES_EMAIL_TEST_TO==='hello@vaughnelectrical.com.au'&&env.VES_SMTP_USER==='hello@vaughnelectrical.com.au'&&!!env.VES_SMTP_PASSWORD&&env.VES_EMAIL_MIN_OUTBOX_ID==='1';
+  const open=dbReady&&env.VES_LAUNCH_VERIFIED==='yes'&&env.VES_PRODUCTION_MAIL_READY==='yes'&&env.VES_ADMIN_ENABLED==='yes'&&typeof env.VES_ADMIN_USER==='string'&&/^[A-Za-z0-9_.-]{3,64}$/.test(env.VES_ADMIN_USER)&&typeof env.VES_ADMIN_PASSWORD==='string'&&env.VES_ADMIN_PASSWORD.length>=32&&env.VES_ADMIN_PASSWORD.length<=256&&!/[\x00-\x1f\x7f]/.test(env.VES_ADMIN_PASSWORD)&&env.VES_ACCEPT_ENQUIRIES==='yes'&&env.VES_EMAIL_ENABLED==='yes'&&env.VES_EMAIL_FROM==='hello@vaughnelectrical.com.au'&&env.VES_EMAIL_TEST_TO==='hello@vaughnelectrical.com.au'&&env.VES_SMTP_USER==='hello@vaughnelectrical.com.au'&&!!env.VES_SMTP_PASSWORD&&env.VES_EMAIL_MIN_OUTBOX_ID==='1';
   return {mode,origin,dbReady,open};
 }

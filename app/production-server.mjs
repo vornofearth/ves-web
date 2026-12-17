@@ -1,6 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import mysql from 'mysql2/promise';
+import {createAdminHandler} from './admin.mjs';
 import {productionPage} from './production-page.mjs';
 import {productionConfig} from './production-config.mjs';
 import {validate,InputError,referenceYear,reference,requestHash} from './validation.mjs';
@@ -8,6 +9,7 @@ const cfg=productionConfig(process.env);
 const pool=cfg.dbReady?mysql.createPool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:process.env.DB_NAME,connectionLimit:3,queueLimit:10,charset:'utf8mb4',timezone:'Z'}):null;
 const app=express();app.disable('x-powered-by');
 app.use((req,res,next)=>{res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Strict-Transport-Security':'max-age=31536000','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});next();});
+if(pool&&process.env.VES_ADMIN_ENABLED==='yes')app.use('/admin',createAdminHandler({pool,env:{...process.env,VES_MODE:'production'}}));
 app.get('/',(req,res)=>res.type('html').send(productionPage(cfg.open)));
 app.get('/healthz',(req,res)=>res.json({ok:true,mode:'production',enquiriesEnabled:cfg.open}));
 app.get('/robots.txt',(req,res)=>res.type('text').send('User-agent: *\nDisallow: /api/\nDisallow: /admin/\nDisallow: /healthz\n'));
