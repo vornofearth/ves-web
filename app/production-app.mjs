@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import express from 'express';
 import multer from 'multer';
 import {createAdminHandler} from './admin.mjs';
@@ -5,9 +6,11 @@ import {productionPage} from './production-page.mjs';
 import {persist} from './production-persist.mjs';
 import {preparePhotos,MAX_FILES,MAX_FILE_BYTES,MAX_TOTAL_BYTES} from './photos.mjs';
 import {validate,InputError,requestHash} from './validation.mjs';
+const logoBytes=readFileSync(new URL('./assets/ves-logo.webp',import.meta.url));
 export function createProductionApp({cfg,env,pool,persistEnquiry=persist}){
 const app=express();app.disable('x-powered-by');
 app.use((req,res,next)=>{res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Strict-Transport-Security':'max-age=31536000','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});next();});
+app.get('/assets/ves-logo.webp',(req,res)=>res.set('Cache-Control','public, max-age=86400').type('image/webp').send(logoBytes));
 if(pool&&cfg.adminReady)app.use('/admin',createAdminHandler({pool,env:{...env,VES_MODE:'production'},submissionsEnabled:cfg.open,photosEnabled:cfg.photosReady}));
 for(const [path,view] of [['/','home'],['/quote','quote'],['/contact','contact'],['/privacy','privacy']])app.get(path,(req,res)=>res.type('html').send(productionPage(cfg.open,view,cfg.photosReady)));
 app.get('/healthz',(req,res)=>res.json({ok:true,mode:'production',enquiriesEnabled:cfg.open,photoUploadsEnabled:cfg.open&&cfg.photosReady}));
