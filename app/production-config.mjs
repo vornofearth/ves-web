@@ -14,5 +14,5 @@ export function productionConfig(env){
   const origin='https://vaughnelectrical.com.au';
   const dbReady=env.DB_NAME==='u752325701_ves_prod'&&env.DB_USER==='u752325701_ves_prod'&&!!env.DB_PASSWORD&&!!env.DB_HOST;
   const open=dbReady&&env.VES_LAUNCH_VERIFIED==='yes'&&env.VES_PRODUCTION_MAIL_READY==='yes'&&productionAdminReady(env)&&env.VES_ACCEPT_ENQUIRIES==='yes'&&env.VES_EMAIL_ENABLED==='yes'&&env.VES_EMAIL_FROM==='hello@vaughnelectrical.com.au'&&env.VES_EMAIL_TEST_TO==='hello@vaughnelectrical.com.au'&&env.VES_SMTP_USER==='hello@vaughnelectrical.com.au'&&!!env.VES_SMTP_PASSWORD&&env.VES_EMAIL_MIN_OUTBOX_ID==='1';
-  return {mode,origin,dbReady,open,adminReady:dbReady&&productionAdminReady(env)};
+  return {mode,origin,dbReady,open,photosReady:dbReady&&env.VES_PHOTOS_ENABLED==='yes',adminReady:dbReady&&productionAdminReady(env)};
 }

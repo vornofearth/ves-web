@@ -9,13 +9,14 @@
   "scripts": {
     "start": "node production-server.mjs",
     "test": "node --test",
-    "check": "node --check server.mjs && node --check validation.mjs && node --check admin.mjs && node --check notification-render.mjs && node --check notification-worker.mjs && node --check notification-cron.mjs && node --check production-page.mjs && node --check production-config.mjs && node --check production-server.mjs",
+    "check": "node --check server.mjs && node --check validation.mjs && node --check admin.mjs && node --check notification-render.mjs && node --check notification-worker.mjs && node --check notification-cron.mjs && node --check production-page.mjs && node --check production-config.mjs && node --check production-server.mjs && node --check photos.mjs && node --check production-persist.mjs",
     "email:once": "node notification-cron.mjs"
   },
   "dependencies": {
     "express": "5.3.0",
     "multer": "2.5.0",
     "mysql2": "3.27.0",
-    "nodemailer": "10.6.7"
+    "nodemailer": "10.6.7",
+    "sharp": "0.35.6"
   }
 }

@@ -1,4 +1,5 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
+import {verifiedPhoto} from './photos.mjs';
 import {productionAdminReady} from './production-config.mjs';
 
 const digest = value => createHash('sha256').update(value).digest();
@@ -39,9 +40,9 @@ function list(rows,before,showMore) {
   if(!rows.length)return '<p>No enquiries on this page.</p>'+(before?'<p><a href="/admin/enquiries">Return to newest</a></p>':'');
   return '<div class="table-wrap" tabindex="0" aria-label="Enquiries table"><table><thead><tr><th>Reference</th><th>Received</th><th>Category</th><th>Status</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><a href="/admin/enquiries/'+encodeURIComponent(r.reference)+'">'+esc(r.reference)+'</a></td><td>'+esc(date(r.created_at))+'</td><td>'+esc(r.category)+'</td><td><span class="tag">'+esc(r.status)+'</span></td></tr>').join('')+'</tbody></table></div><div class="pager">'+(before?'<a href="/admin/enquiries">Newest enquiries</a>':'')+(showMore?'<a href="/admin/enquiries?before='+encodeURIComponent(rows.at(-1).cursor_id)+'">Older enquiries</a>':'')+'</div>';
 }
-function detail(row,events,outbox,photos) {
+function detail(row,events,outbox,photos,photoList=[]) {
   const fields=[['Reference',row.reference],['Status',row.status],['Customer',row.customer],['Telephone',row.telephone],['Email',row.email],['Job location',row.location],['Category',row.category],['Received',date(row.created_at)],['Acknowledged',date(row.acknowledged_at)],['Photo metadata records',photos],['Notification',outbox?.state??'Not queued']];
-  return '<p><a href="/admin/enquiries">Back to enquiries</a></p><h2>'+esc(row.reference)+'</h2><dl>'+fields.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><h2>Job description</h2><p class="panel description">'+esc(row.description)+'</p><h2>Activity history</h2>'+(events.length?'<ol class="history">'+events.map(e=>'<li>'+esc(e.event_type)+' · '+esc(date(e.created_at))+'</li>').join('')+'</ol>':'<p>No recorded events.</p>')+(events.length===100?'<p class="muted">Showing the newest 100 events.</p>':'');
+  return '<p><a href="/admin/enquiries">Back to enquiries</a></p><h2>'+esc(row.reference)+'</h2><dl>'+fields.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><h2>Job description</h2><p class="panel description">'+esc(row.description)+'</p>'+(photoList.length?'<h2>Photographs</h2><ol>'+photoList.map(p=>'<li><a href="/admin/enquiries/'+encodeURIComponent(row.reference)+'/photos/'+encodeURIComponent(p.position)+'">View photograph '+esc(p.position)+'</a> · '+esc(Math.ceil(Number(p.byte_length)/1024))+' KiB</li>').join('')+'</ol>':'')+'<h2>Activity history</h2>'+(events.length?'<ol class="history">'+events.map(e=>'<li>'+esc(e.event_type)+' · '+esc(date(e.created_at))+'</li>').join('')+'</ol>':'<p>No recorded events.</p>')+(events.length===100?'<p class="muted">Showing the newest 100 events.</p>':'');
 }
 // Use the existing pool but force every admin data read into a read-only transaction.
 // No migrations, schema modifications, writes, exports or photo access.
@@ -56,7 +57,7 @@ async function overview(db) {
   const [rows]=await db.query('SELECT CAST(id AS CHAR) AS cursor_id,reference,category,status,created_at FROM ves_enquiries ORDER BY id DESC LIMIT 5');
   return '<h2>Overview</h2><div class="metrics">'+metric('Total enquiries',counts[0].total)+metric('Received',counts[0].received)+metric('Pending notifications',queue[0].pending)+'</div><h2>Recent enquiries</h2>'+list(rows,null,false)+'<p><a href="/admin/enquiries">View all enquiries</a></p>';
 }
-export function createAdminHandler({pool,env,stagingUser,stagingPassword,submissionsEnabled=false}) {
+export function createAdminHandler({pool,env,stagingUser,stagingPassword,submissionsEnabled=false,photosEnabled=false}) {
   const production=env.VES_MODE==='production';
   const expected=production&&!productionAdminReady(env)?null:adminCredentials(env,stagingUser,stagingPassword);
   let failed=0,windowStart=Date.now();
@@ -81,7 +82,7 @@ export function createAdminHandler({pool,env,stagingUser,stagingPassword,submiss
           await db.query('SELECT storage_bucket,object_key,object_version,storage_status,verified_at FROM ves_photos LIMIT 0');
           await db.query('SELECT id FROM ves_events LIMIT 0');
           await db.query('SELECT id FROM ves_notification_outbox LIMIT 0');
-          return '<h2>System</h2><dl><dt>Database</dt><dd>Five schema checks passed</dd><dt>Application</dt><dd>v1.0.0</dd><dt>Environment</dt><dd>'+(production?'Production':'Private staging')+'</dd><dt>'+(production?'Submissions':'Test submissions')+'</dt><dd>'+((production?submissionsEnabled:env.ALLOW_TEST_SUBMISSIONS==='yes')?'Enabled':'Disabled')+'</dd><dt>Photo uploads</dt><dd>Disabled</dd><dt>Notification delivery</dt><dd>'+(env.VES_EMAIL_ENABLED==='yes'?'Enabled in configuration; check delivery state':'Disabled')+'</dd></dl>';
+          return '<h2>System</h2><dl><dt>Database</dt><dd>Five schema checks passed</dd><dt>Application</dt><dd>v1.0.0</dd><dt>Environment</dt><dd>'+(production?'Production':'Private staging')+'</dd><dt>'+(production?'Submissions':'Test submissions')+'</dt><dd>'+((production?submissionsEnabled:env.ALLOW_TEST_SUBMISSIONS==='yes')?'Enabled':'Disabled')+'</dd><dt>Photo uploads</dt><dd>'+((production&&photosEnabled&&submissionsEnabled)?'Enabled':'Disabled')+'</dd><dt>Notification delivery</dt><dd>'+(env.VES_EMAIL_ENABLED==='yes'?'Enabled in configuration; check delivery state':'Disabled')+'</dd></dl>';
         });return reply(200,'System',body);
       }
       if(req.path==='/enquiries'){
@@ -90,6 +91,16 @@ export function createAdminHandler({pool,env,stagingUser,stagingPassword,submiss
           const select='SELECT CAST(id AS CHAR) AS cursor_id,reference,category,status,created_at FROM ves_enquiries';
           const [result]=before===null?await db.query(select+' ORDER BY id DESC LIMIT 26'):await db.execute(select+' WHERE id < ? ORDER BY id DESC LIMIT 26',[before]);return result;
         });return reply(200,'Enquiries','<h2>Enquiries</h2>'+list(rows.slice(0,pageSize),before,rows.length>pageSize));
+      }
+      const photoMatch=/^\/enquiries\/(VES-\d{4}-\d{6,16})\/photos\/([1-5])$/.exec(req.path);
+      if(production&&photosEnabled&&photoMatch){
+        const bytes=await readOnly(pool,async db=>{
+          const [rows]=await db.execute("SELECT p.content_type,p.content_sha256,p.byte_length,p.storage_status,p.storage_bucket,b.image_bytes FROM ves_enquiries e JOIN ves_photos p ON p.enquiry_id=e.id JOIN ves_photo_blobs b ON b.photo_id=p.id WHERE e.reference=? AND p.position=? LIMIT 1",[photoMatch[1],Number(photoMatch[2])]);
+          return verifiedPhoto(rows[0]);
+        });
+        if(!bytes)return res.status(404).type('text').send('Photograph unavailable.');
+        res.set('Content-Disposition','inline; filename="VES-photograph-'+photoMatch[2]+'.jpg"');
+        return res.status(200).type('image/jpeg').send(bytes);
       }
       const match=/^\/enquiries\/([^/]+)$/.exec(req.path);
       if(!match||!(production?productionRef:refPattern).test(match[1]))return reply(404,'Not found','<p>Enquiry not found.</p>');
@@ -100,7 +111,8 @@ export function createAdminHandler({pool,env,stagingUser,stagingPassword,submiss
         const [events]=await db.execute('SELECT event_type,created_at FROM ves_events WHERE enquiry_id=? ORDER BY id DESC LIMIT 100',[id]);
         const [outbox]=await db.execute('SELECT state FROM ves_notification_outbox WHERE enquiry_id=? LIMIT 1',[id]);
         const [photos]=await db.execute('SELECT COUNT(*) AS total FROM ves_photos WHERE enquiry_id=?',[id]);
-        return detail(row,events,outbox[0],photos[0].total);
+        const [photoList]=production&&photosEnabled?await db.execute("SELECT position,byte_length FROM ves_photos WHERE enquiry_id=? AND storage_status='verified' ORDER BY position LIMIT 5",[id]):[[]];
+        return detail(row,events,outbox[0],photos[0].total,photoList);
       });return body===null?reply(404,'Not found','<p>Enquiry not found.</p>'):reply(200,'Enquiry',body);
     } catch(err) {
       console.error('VES admin read failed:',typeof err.code==='string'?err.code:'INTERNAL');
