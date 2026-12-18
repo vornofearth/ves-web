@@ -24,11 +24,11 @@ function admit(req,res,next){
   const length=Number(req.get('content-length'));if(!Number.isFinite(length)||length<=0||length>(cfg.photosReady?MAX_TOTAL_BYTES+64*1024:64*1024))return res.status(413).json({error:'Form size invalid.'});
   if(Date.now()-windowStarted>=60000){windowStarted=Date.now();attempts=0;}
   if(attempts>=20||active>=1)return res.status(429).json({error:'Please try again shortly or email us.'});
-  attempts++;active++;let released=false;function release(){if(!released){released=true;active--;}}res.once('finish',release);res.once('close',release);next();
+  attempts++;active++;let released=false,processing=false;const release=()=>{if(!released){released=true;active--;}};req.vesBeginProcessing=()=>{processing=true;};req.vesRelease=release;res.once('finish',()=>{if(!processing)release();});res.once('close',()=>{if(!processing)release();});next();
 }
 const parser=multer({storage:multer.memoryStorage(),limits:{files:cfg.photosReady?MAX_FILES:0,fileSize:MAX_FILE_BYTES,fields:8,fieldSize:12000,parts:15,headerPairs:100}});
 const upload=cfg.photosReady?parser.array('photos',MAX_FILES):parser.none();
-app.post('/api/enquiries',admit,upload,async(req,res,next)=>{try{const d=validate(req.body),photos=await preparePhotos(req.files||[]),saved=await persist(pool,d,requestHash(d,photos.map(p=>p.sourceHash)),photos);if(saved.conflict)return res.status(409).json({error:'Request identifier already used for different details. Refresh the form.'});res.status(saved.replayed?200:201).json({reference:saved.reference});}catch(e){next(e);}});
+app.post('/api/enquiries',admit,upload,async(req,res,next)=>{req.vesBeginProcessing();try{const d=validate(req.body),photos=await preparePhotos(req.files||[]),saved=await persist(pool,d,requestHash(d,photos.map(p=>p.sourceHash)),photos);if(saved.conflict)return res.status(409).json({error:'Request identifier already used for different details. Refresh the form.'});res.status(saved.replayed?200:201).json({reference:saved.reference});}catch(e){next(e);}finally{req.vesRelease();}});
 app.use((req,res)=>res.status(404).type('text').send('Not found.'));
 app.use((err,req,res,next)=>{if(res.headersSent)return next(err);if(err instanceof InputError)return res.status(400).json({error:err.message});if(err instanceof multer.MulterError)return res.status(400).json({error:'Check form limits: up to five photos, 5 MiB each, 20 MiB total.'});console.error('VES production request failed:',typeof err.code==='string'?err.code:'INTERNAL');return res.status(503).json({error:'Could not confirm enquiry. Retry without editing, or contact us by email.'});});
 const server=app.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('VES production server started; enquiries '+(cfg.open?'enabled':'closed')));
