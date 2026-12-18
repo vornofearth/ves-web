@@ -13,6 +13,10 @@ export async function preparePhotos(files=[]){
   if(!Buffer.isBuffer(file.buffer)||file.buffer.length<1||file.buffer.length>MAX_FILE_BYTES)throw new InputError('Each photograph must be no larger than 5 MiB.');
   total+=file.buffer.length;if(total>MAX_TOTAL_BYTES)throw new InputError('Total photographs must be no larger than 20 MiB.');
   const source=file.buffer;
+  const jpeg=source.length>=3&&source[0]===255&&source[1]===216&&source[2]===255;
+  const png=source.length>=8&&source.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+  const webp=source.length>=12&&source.toString('ascii',0,4)==='RIFF'&&source.toString('ascii',8,12)==='WEBP';
+  if(!jpeg&&!png&&!webp)throw new InputError('Use a valid JPEG, PNG or WebP photograph.');
   try{
    // Decode only the permitted raster formats, irrespective of extension or claimed MIME.
    const input=sharp(source,{limitInputPixels:MAX_PIXELS,failOn:'error',animated:false});

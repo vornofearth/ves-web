@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node production-server.mjs",
     "test": "node --test",
-    "check": "node --check server.mjs && node --check validation.mjs && node --check admin.mjs && node --check notification-render.mjs && node --check notification-worker.mjs && node --check notification-cron.mjs && node --check production-page.mjs && node --check production-config.mjs && node --check production-server.mjs && node --check photos.mjs && node --check production-persist.mjs",
+    "check": "node --check server.mjs && node --check validation.mjs && node --check admin.mjs && node --check notification-render.mjs && node --check notification-worker.mjs && node --check notification-cron.mjs && node --check production-page.mjs && node --check production-config.mjs && node --check production-server.mjs && node --check photos.mjs && node --check production-persist.mjs && node --check production-app.mjs",
     "email:once": "node notification-cron.mjs"
   },
   "dependencies": {
