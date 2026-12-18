@@ -1,4 +1,5 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
+import {productionAdminReady} from './production-config.mjs';
 
 const digest = value => createHash('sha256').update(value).digest();
 const esc = value => String(value ?? '—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -55,16 +56,16 @@ async function overview(db) {
   const [rows]=await db.query('SELECT CAST(id AS CHAR) AS cursor_id,reference,category,status,created_at FROM ves_enquiries ORDER BY id DESC LIMIT 5');
   return '<h2>Overview</h2><div class="metrics">'+metric('Total enquiries',counts[0].total)+metric('Received',counts[0].received)+metric('Pending notifications',queue[0].pending)+'</div><h2>Recent enquiries</h2>'+list(rows,null,false)+'<p><a href="/admin/enquiries">View all enquiries</a></p>';
 }
-export function createAdminHandler({pool,env,stagingUser,stagingPassword}) {
+export function createAdminHandler({pool,env,stagingUser,stagingPassword,submissionsEnabled=false}) {
   const production=env.VES_MODE==='production';
-  const expected=production&&(env.VES_ADMIN_ENABLED!=='yes'||!env.VES_ADMIN_PASSWORD||env.VES_ADMIN_PASSWORD.length<32)?null:adminCredentials(env,stagingUser,stagingPassword);
+  const expected=production&&!productionAdminReady(env)?null:adminCredentials(env,stagingUser,stagingPassword);
   let failed=0,windowStart=Date.now();
   return async(req,res)=>{
     res.set({'Cache-Control':'private, no-store, max-age=0','Pragma':'no-cache','Vary':'Authorization','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"});
     const reply=(status,title,body)=>res.status(status).type('html').send(layout(title,body,production));
     if(!expected)return res.status(404).type('text').send('Not found.');
     if(!authorised(req.get('authorization'),expected)){
-      if(production){if(Date.now()-windowStart>=60000){failed=0;windowStart=Date.now();}if(++failed>10)return res.status(429).type('text').send('Try again shortly.');}
+      if(production){if(Date.now()-windowStart>=60000){failed=0;windowStart=Date.now();}if(++failed>10){res.set('Retry-After','60');return res.status(429).type('text').send('Try again shortly.');}}
       res.set('WWW-Authenticate','Basic realm="VES private administration", charset="UTF-8"');
       return res.status(401).type('text').send('Administrator authentication required.');
     }
@@ -80,7 +81,7 @@ export function createAdminHandler({pool,env,stagingUser,stagingPassword}) {
           await db.query('SELECT storage_bucket,object_key,object_version,storage_status,verified_at FROM ves_photos LIMIT 0');
           await db.query('SELECT id FROM ves_events LIMIT 0');
           await db.query('SELECT id FROM ves_notification_outbox LIMIT 0');
-          return '<h2>System</h2><dl><dt>Database</dt><dd>Five schema checks passed</dd><dt>Application</dt><dd>v1.0.0</dd><dt>Environment</dt><dd>'+(production?'Production':'Private staging')+'</dd><dt>'+(production?'Submissions':'Test submissions')+'</dt><dd>'+((production?env.VES_ACCEPT_ENQUIRIES:env.ALLOW_TEST_SUBMISSIONS)==='yes'?'Enabled':'Disabled')+'</dd><dt>Photo uploads</dt><dd>Disabled</dd><dt>Notification delivery</dt><dd>'+(env.VES_EMAIL_ENABLED==='yes'?'Enabled in configuration; check delivery state':'Disabled')+'</dd></dl>';
+          return '<h2>System</h2><dl><dt>Database</dt><dd>Five schema checks passed</dd><dt>Application</dt><dd>v1.0.0</dd><dt>Environment</dt><dd>'+(production?'Production':'Private staging')+'</dd><dt>'+(production?'Submissions':'Test submissions')+'</dt><dd>'+((production?submissionsEnabled:env.ALLOW_TEST_SUBMISSIONS==='yes')?'Enabled':'Disabled')+'</dd><dt>Photo uploads</dt><dd>Disabled</dd><dt>Notification delivery</dt><dd>'+(env.VES_EMAIL_ENABLED==='yes'?'Enabled in configuration; check delivery state':'Disabled')+'</dd></dl>';
         });return reply(200,'System',body);
       }
       if(req.path==='/enquiries'){
