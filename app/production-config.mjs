@@ -1,4 +1,11 @@
+// Fixed, non-secret production mail settings. Explicit overrides (including no) win.
+// The dedicated DB identity prevents these defaults from enabling staging delivery.
+export function productionEnvironment(env){
+  if((env.VES_MODE||'production')!=='production'||env.DB_NAME!=='u752325701_ves_prod'||env.DB_USER!=='u752325701_ves_prod')return env;
+  return {VES_MODE:'production',VES_EMAIL_ENABLED:'yes',VES_PRODUCTION_MAIL_READY:'yes',VES_EMAIL_FROM:'hello@vaughnelectrical.com.au',VES_EMAIL_TEST_TO:'hello@vaughnelectrical.com.au',VES_SMTP_USER:'hello@vaughnelectrical.com.au',VES_EMAIL_MIN_OUTBOX_ID:'1',...env};
+}
 export function productionConfig(env){
+  env=productionEnvironment(env);
   const mode=env.VES_MODE||'production';
   if(mode!=='production')throw Error('Production entry point requires production mode');
   const origin='https://vaughnelectrical.com.au';

@@ -2,9 +2,10 @@
 import {workerConfig,createOutboxStore,runOnce} from './notification-worker.mjs';
 import {createPool} from 'mysql2/promise';
 import nodemailer from 'nodemailer';
+import {productionEnvironment} from './production-config.mjs';
 
 async function main(){
-  const env=process.env;
+  const env=productionEnvironment(process.env);
   const cfg=workerConfig(env);
   if(!cfg){console.log('VES email disabled');return;}
   const pool=createPool({host:env.DB_HOST,port:Number(env.DB_PORT||3306),user:env.DB_USER,password:env.DB_PASSWORD,database:env.DB_NAME,connectionLimit:1,queueLimit:1,connectTimeout:5000,charset:'utf8mb4',timezone:'Z'});
